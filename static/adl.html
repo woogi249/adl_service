@@ -36,27 +36,37 @@ header h1 span{color:#4a9eff}
 .fill-safe{background:linear-gradient(90deg,#22c55e,#4ade80)}
 .fill-warn{background:linear-gradient(90deg,#ef4444,#f87171)}
 
+/* Pool Heatmap */
+.heatmap-wrap{background:#111827;border:1px solid #1e2636;border-radius:12px;padding:14px 16px;margin-bottom:16px}
+.heatmap-title{font-size:11px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-bottom:10px}
+.heatmap{display:flex;flex-wrap:wrap;gap:4px}
+.hm-cell{width:56px;height:34px;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:600;color:#fff;cursor:pointer;transition:transform .1s,box-shadow .1s;position:relative}
+.hm-cell:hover{transform:scale(1.15);z-index:10;box-shadow:0 2px 8px rgba(0,0,0,.5)}
+.hm-cell.active{outline:2px solid #4a9eff;outline-offset:1px}
+.hm-tip{display:none;position:absolute;bottom:calc(100% + 8px);left:50%;transform:translateX(-50%);background:#1e293b;border:1px solid #334155;border-radius:6px;padding:8px 10px;font-size:11px;color:#e1e5eb;white-space:nowrap;z-index:100;line-height:1.5;box-shadow:0 4px 12px rgba(0,0,0,.5);font-weight:400}
+.hm-cell:hover .hm-tip{display:block}
+
 .filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .filter-btn{background:#1e2636;border:1px solid #2d3748;color:#8892a4;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:12px;transition:all .15s}
 .filter-btn:hover{border-color:#4a9eff;color:#e1e5eb}
 .filter-btn.active{background:#1e3a5f;border-color:#4a9eff;color:#4a9eff}
 .filter-count{font-size:10px;background:#2d3748;padding:1px 6px;border-radius:10px;margin-left:4px}
 
-/* Score Legend */
 .legend{background:#111827;border:1px solid #1e2636;border-radius:8px;padding:10px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .legend-title{font-size:11px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-right:4px}
 .legend-item{font-size:11px;color:#8892a4;display:flex;align-items:center;gap:4px}
 .legend-pts{color:#4a9eff;font-weight:600}
 .legend-sep{color:#2d3748}
 
-/* Table */
-.table-wrap{background:#111827;border:1px solid #1e2636;border-radius:12px;overflow-x:auto;overflow-y:visible}
+.table-wrap{background:#111827;border:1px solid #1e2636;border-radius:12px;overflow-x:auto}
 table{width:100%;border-collapse:collapse}
 thead{background:#0d1117}
 th{padding:10px 12px;text-align:left;font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;font-weight:600;border-bottom:1px solid #1e2636;cursor:pointer;user-select:none;white-space:nowrap}
 th:hover{color:#e1e5eb}
+th.no-sort{cursor:default}
 td{padding:8px 12px;border-bottom:1px solid #1a1f2e;font-size:13px;white-space:nowrap}
-tr:hover{background:#151c28 !important}
+tr.data-row{cursor:pointer}
+tr.data-row:hover{background:#151c28 !important}
 tr.risk-high{background:rgba(239,68,68,.08)}
 tr.risk-mid{background:rgba(251,191,36,.06)}
 .sym{font-weight:600;color:#f0f2f5}
@@ -66,13 +76,11 @@ tr.risk-mid{background:rgba(251,191,36,.06)}
 .tag-candidate{background:#1e3a5f;color:#93c5fd}
 .num-pos{color:#4ade80}.num-neg{color:#f87171}.num-neutral{color:#8892a4}
 
-/* Score pip */
 .score-bar{display:inline-flex;gap:2px;cursor:help}
 .score-pip{width:6px;height:14px;border-radius:2px;background:#1e2636}
 .score-pip.filled{background:#3b82f6}
 .score-pip.high{background:#ef4444}
 
-/* Pool DD mini bar */
 .pool-dd-cell{position:relative;min-width:90px}
 .pool-dd-bar{position:absolute;left:0;top:0;bottom:0;border-radius:2px;opacity:.15;transition:width .3s}
 .pool-dd-bar.bar-green{background:#22c55e}
@@ -80,12 +88,30 @@ tr.risk-mid{background:rgba(251,191,36,.06)}
 .pool-dd-bar.bar-red{background:#ef4444}
 .pool-dd-text{position:relative;z-index:1}
 
+/* Sparkline */
+.spark{vertical-align:middle}
+
+/* Detail row */
+tr.detail-row td{padding:0;border-bottom:1px solid #1e2636}
+.detail-panel{background:#0d1117;padding:16px 20px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.detail-section{background:#111827;border:1px solid #1e2636;border-radius:8px;padding:12px}
+.detail-section h4{font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px;font-weight:600}
+.detail-row-data{font-size:12px;color:#c9cdd4;line-height:1.8}
+.detail-row-data span{color:#f0f2f5;font-weight:600}
+.detail-links{grid-column:1/-1;display:flex;gap:8px;margin-top:4px}
+.detail-links a{font-size:11px;padding:5px 12px;border-radius:5px;background:#1e3a5f;color:#93c5fd;text-decoration:none;font-weight:500;transition:background .15s}
+.detail-links a:hover{background:#2d4a7a}
+.oi-ratio-wrap{margin-top:8px}
+.oi-ratio-bar{height:8px;background:#1e2636;border-radius:4px;overflow:hidden;margin-top:4px}
+.oi-ratio-fill{height:100%;border-radius:4px;transition:width .3s}
+
 .empty-state{text-align:center;padding:60px;color:#6b7280}
 
 @media(max-width:768px){
   .fund-metrics{grid-template-columns:repeat(2,1fr)}
   .table-wrap{overflow-x:auto}
   .legend{flex-direction:column;align-items:flex-start}
+  .detail-panel{grid-template-columns:1fr}
 }
 </style>
 </head>
@@ -102,28 +128,19 @@ tr.risk-mid{background:rgba(251,191,36,.06)}
       <div class="fund-badge badge-safe" id="fundBadge">SAFE</div>
     </div>
     <div class="fund-metrics">
-      <div class="metric">
-        <div class="metric-label">Total Balance</div>
-        <div class="metric-value" id="fundBalance">—</div>
-      </div>
-      <div class="metric">
-        <div class="metric-label">8h High</div>
-        <div class="metric-value" id="fundHigh">—</div>
-      </div>
-      <div class="metric">
-        <div class="metric-label">Total Drawdown</div>
-        <div class="metric-value" id="fundDrawdown">—</div>
-      </div>
-      <div class="metric">
-        <div class="metric-label">Warning Pools</div>
-        <div class="metric-value" id="fundWarnPools">0</div>
-      </div>
-      <div class="metric">
-        <div class="metric-label">Updated</div>
-        <div class="metric-value sm" id="fundTime">—</div>
-      </div>
+      <div class="metric"><div class="metric-label">Total Balance</div><div class="metric-value" id="fundBalance">—</div></div>
+      <div class="metric"><div class="metric-label">8h High</div><div class="metric-value" id="fundHigh">—</div></div>
+      <div class="metric"><div class="metric-label">Total Drawdown</div><div class="metric-value" id="fundDrawdown">—</div></div>
+      <div class="metric"><div class="metric-label">Warning Pools</div><div class="metric-value" id="fundWarnPools">0</div></div>
+      <div class="metric"><div class="metric-label">Updated</div><div class="metric-value sm" id="fundTime">—</div></div>
     </div>
     <div class="drawdown-bar"><div class="drawdown-fill fill-safe" id="drawdownFill" style="width:0%"></div></div>
+  </div>
+
+  <!-- Pool Heatmap -->
+  <div class="heatmap-wrap">
+    <div class="heatmap-title">Insurance Fund Pools <span id="hmCount" style="color:#4a9eff"></span></div>
+    <div class="heatmap" id="heatmap"></div>
   </div>
 
   <div class="filters">
@@ -133,23 +150,15 @@ tr.risk-mid{background:rgba(251,191,36,.06)}
     <button class="filter-btn" data-filter="new_listing">New Listing <span class="filter-count" id="countNew">0</span></button>
   </div>
 
-  <!-- Score Legend -->
   <div class="legend">
     <span class="legend-title">Score:</span>
-    <span class="legend-item">Pool DD &ge;15% <span class="legend-pts">+3</span></span>
-    <span class="legend-sep">|</span>
-    <span class="legend-item">&ge;10% <span class="legend-pts">+2</span></span>
-    <span class="legend-sep">|</span>
-    <span class="legend-item">&ge;5% <span class="legend-pts">+1</span></span>
-    <span class="legend-sep">|</span>
-    <span class="legend-item">Small Pool &lt;$5M <span class="legend-pts">+1</span></span>
-    <span class="legend-sep">|</span>
-    <span class="legend-item">Funding &ge;0.05% <span class="legend-pts">+2</span></span>
-    <span class="legend-sep">|</span>
-    <span class="legend-item">&ge;0.03% <span class="legend-pts">+1</span></span>
-    <span class="legend-sep">|</span>
-    <span class="legend-item">Gap &ge;1% <span class="legend-pts">+2</span></span>
-    <span class="legend-sep">|</span>
+    <span class="legend-item">Pool DD &ge;15% <span class="legend-pts">+3</span></span><span class="legend-sep">|</span>
+    <span class="legend-item">&ge;10% <span class="legend-pts">+2</span></span><span class="legend-sep">|</span>
+    <span class="legend-item">&ge;5% <span class="legend-pts">+1</span></span><span class="legend-sep">|</span>
+    <span class="legend-item">Small Pool &lt;$5M <span class="legend-pts">+1</span></span><span class="legend-sep">|</span>
+    <span class="legend-item">Funding &ge;0.05% <span class="legend-pts">+2</span></span><span class="legend-sep">|</span>
+    <span class="legend-item">&ge;0.03% <span class="legend-pts">+1</span></span><span class="legend-sep">|</span>
+    <span class="legend-item">Gap &ge;1% <span class="legend-pts">+2</span></span><span class="legend-sep">|</span>
     <span class="legend-item">&ge;0.3% <span class="legend-pts">+1</span></span>
   </div>
 
@@ -158,6 +167,7 @@ tr.risk-mid{background:rgba(251,191,36,.06)}
       <thead>
         <tr>
           <th data-sort="symbol">Symbol</th>
+          <th class="no-sort" style="width:64px">Trend</th>
           <th data-sort="last_price">Last</th>
           <th data-sort="pool_drawdown_pct">Pool DD%</th>
           <th data-sort="pool_balance">Pool $</th>
@@ -170,7 +180,7 @@ tr.risk-mid{background:rgba(251,191,36,.06)}
         </tr>
       </thead>
       <tbody id="tickerBody">
-        <tr><td colspan="10" class="empty-state">Waiting for data...</td></tr>
+        <tr><td colspan="11" class="empty-state">Waiting for data...</td></tr>
       </tbody>
     </table>
   </div>
@@ -183,9 +193,21 @@ const WS_URL = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.h
 
 let tickers = {};
 let insuranceFund = null;
+let poolsData = [];
 let activeFilter = 'all';
+let poolFilter = null; // pool_hash to filter by
 let sortKey = 'candidate_score';
 let sortAsc = false;
+let expandedSymbol = null;
+let priceHistory = {}; // symbol -> [prices]
+const MAX_SPARK = 60;
+let renderPending = false;
+function scheduleRender() {
+  if (!renderPending) {
+    renderPending = true;
+    requestAnimationFrame(() => { renderPending = false; renderTable(); });
+  }
+}
 
 const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const fmtNum = (n, d=2) => n == null ? '—' : Number(n).toLocaleString(undefined, {minimumFractionDigits:d, maximumFractionDigits:d});
@@ -201,62 +223,170 @@ const fmtTime = (ts) => {
   const d = new Date(ts * 1000);
   return d.toLocaleTimeString('ko-KR', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
 };
+const fmtPrice = (n) => n == null ? '—' : n < 0.01 ? n.toPrecision(4) : n < 1 ? fmtNum(n, 6) : fmtNum(n, 2);
 
-// Compute score breakdown for tooltip
 function scoreBreakdown(t) {
   const lines = [];
   let total = 0;
   const pd = t.pool_drawdown_pct || 0;
-  if (pd >= 15) { lines.push(['Pool DD ≥15%', 3]); total += 3; }
-  else if (pd >= 10) { lines.push(['Pool DD ≥10%', 2]); total += 2; }
-  else if (pd >= 5) { lines.push(['Pool DD ≥5%', 1]); total += 1; }
+  if (pd >= 15) { lines.push(['Pool DD \u226515%', 3]); total += 3; }
+  else if (pd >= 10) { lines.push(['Pool DD \u226510%', 2]); total += 2; }
+  else if (pd >= 5) { lines.push(['Pool DD \u22655%', 1]); total += 1; }
   if (t.pool_balance != null && t.pool_balance < 5000000) { lines.push(['Small Pool <$5M', 1]); total += 1; }
   const af = Math.abs(t.funding_rate);
-  if (af >= 0.05) { lines.push(['Funding ≥0.05%', 2]); total += 2; }
-  else if (af >= 0.03) { lines.push(['Funding ≥0.03%', 1]); total += 1; }
+  if (af >= 0.05) { lines.push(['Funding \u22650.05%', 2]); total += 2; }
+  else if (af >= 0.03) { lines.push(['Funding \u22650.03%', 1]); total += 1; }
   const gap = t.mark_last_gap_pct;
-  if (gap >= 1.0) { lines.push(['Gap ≥1%', 2]); total += 2; }
-  else if (gap >= 0.3) { lines.push(['Gap ≥0.3%', 1]); total += 1; }
+  if (gap >= 1.0) { lines.push(['Gap \u22651%', 2]); total += 2; }
+  else if (gap >= 0.3) { lines.push(['Gap \u22650.3%', 1]); total += 1; }
   return { lines, total };
 }
 
+// Sparkline SVG
+function sparkSvg(symbol) {
+  const hist = priceHistory[symbol];
+  if (!hist || hist.length < 2) return '<svg class="spark" width="60" height="20"></svg>';
+  const mn = Math.min(...hist), mx = Math.max(...hist);
+  const range = mx - mn || 1;
+  const pts = hist.map((v, i) => {
+    const x = (i / (hist.length - 1)) * 58 + 1;
+    const y = 19 - ((v - mn) / range) * 18;
+    return `${x.toFixed(1)},${y.toFixed(1)}`;
+  }).join(' ');
+  const color = hist[hist.length - 1] < hist[0] ? '#ef4444' : '#6b7280';
+  return `<svg class="spark" width="60" height="20"><polyline points="${pts}" fill="none" stroke="${color}" stroke-width="1.2"/></svg>`;
+}
+
+// Pool heatmap color
+function hmColor(dd) {
+  if (dd >= 30) return '#7f1d1d';
+  if (dd >= 15) return '#dc2626';
+  if (dd >= 5) return '#ca8a04';
+  return '#166534';
+}
+
+// ── Heatmap ─────────────────────────────────────────────────────
+function renderHeatmap() {
+  const el = document.getElementById('heatmap');
+  if (!poolsData.length) { el.innerHTML = '<span style="color:#6b7280;font-size:11px">Loading pools...</span>'; return; }
+  document.getElementById('hmCount').textContent = `(${poolsData.length} pools)`;
+  el.innerHTML = poolsData.map(p => {
+    const bg = hmColor(p.drawdown_pct);
+    const active = poolFilter === p.pool_hash ? ' active' : '';
+    return `<div class="hm-cell${active}" style="background:${bg}" data-hash="${esc(p.pool_hash)}">
+      ${fmtBig(p.balance)}
+      <div class="hm-tip">${p.symbols_count} symbols | DD: ${fmtNum(p.drawdown_pct,2)}%<br>Balance: $${fmtBig(p.balance)} | High: $${fmtBig(p.high_8h)}</div>
+    </div>`;
+  }).join('');
+
+  el.querySelectorAll('.hm-cell').forEach(cell => {
+    cell.addEventListener('click', () => {
+      const hash = cell.dataset.hash;
+      if (poolFilter === hash) { poolFilter = null; } else { poolFilter = hash; }
+      renderHeatmap();
+      renderTable();
+    });
+  });
+}
+
+// ── Fund Card ───────────────────────────────────────────────────
 function updateFundCard() {
   const f = insuranceFund;
   if (!f) return;
   const card = document.getElementById('fundCard');
   const badge = document.getElementById('fundBadge');
-
   document.getElementById('fundBalance').textContent = fmtBig(f.total_balance);
   document.getElementById('fundHigh').textContent = fmtBig(f.total_high_8h);
-
   const dd = document.getElementById('fundDrawdown');
   dd.textContent = fmtNum(f.total_drawdown_pct, 4) + '%';
   dd.className = 'metric-value ' + (f.total_drawdown_pct > 0 ? 'negative' : 'positive');
-
   const wp = f.warning_pools || [];
   const wpEl = document.getElementById('fundWarnPools');
   wpEl.textContent = wp.length;
   wpEl.className = 'metric-value' + (wp.length > 0 ? ' warn-text' : '');
-
   document.getElementById('fundTime').textContent = fmtTime(f.timestamp);
-
   const fill = document.getElementById('drawdownFill');
-  const pct = Math.min(f.total_drawdown_pct / 30 * 100, 100);
-  fill.style.width = pct + '%';
-
+  fill.style.width = Math.min(f.total_drawdown_pct / 30 * 100, 100) + '%';
   if (f.adl_warning) {
-    card.className = 'fund-card warning';
-    badge.className = 'fund-badge badge-warn';
-    badge.textContent = 'ADL WARNING';
-    fill.className = 'drawdown-fill fill-warn';
+    card.className = 'fund-card warning'; badge.className = 'fund-badge badge-warn'; badge.textContent = 'ADL WARNING'; fill.className = 'drawdown-fill fill-warn';
   } else {
-    card.className = 'fund-card';
-    badge.className = 'fund-badge badge-safe';
-    badge.textContent = 'SAFE';
-    fill.className = 'drawdown-fill fill-safe';
+    card.className = 'fund-card'; badge.className = 'fund-badge badge-safe'; badge.textContent = 'SAFE'; fill.className = 'drawdown-fill fill-safe';
   }
 }
 
+// ── Detail panel for expanded row ───────────────────────────────
+function buildDetail(t) {
+  const bd = scoreBreakdown(t);
+  const scoreHtml = bd.lines.map(([l,p]) => `${esc(l)}: <span>+${p}</span>`).join('<br>') + `<br><b>Total: ${bd.total}</b>`;
+
+  const poolDD = t.pool_drawdown_pct || 0;
+  const adlDist = Math.max(30 - poolDD, 0);
+  const adlBarW = Math.min(poolDD / 30 * 100, 100);
+  const adlBarColor = poolDD >= 20 ? '#ef4444' : poolDD >= 10 ? '#fbbf24' : '#22c55e';
+
+  // OI / Pool ratio
+  const oiRatio = (t.pool_balance && t.pool_balance > 0) ? (t.open_interest / t.pool_balance * 100) : 0;
+  const oiBarW = Math.min(oiRatio, 200) / 2; // 200% = full bar
+  const oiBarColor = oiRatio > 100 ? '#ef4444' : oiRatio > 50 ? '#fbbf24' : '#22c55e';
+
+  // Find pool symbols
+  const pool = poolsData.find(p => {
+    return p.symbols && p.symbols.includes(t.symbol);
+  });
+  const poolSymbols = pool ? pool.symbols.slice(0, 15).map(s => esc(s)).join(', ') + (pool.symbols.length > 15 ? ` +${pool.symbols.length - 15} more` : '') : '—';
+  const poolCount = pool ? pool.symbols.length : '?';
+
+  const markIndexGap = t.index_price > 0 ? Math.abs(t.mark_price - t.index_price) / t.index_price * 100 : 0;
+
+  // External links (URI-encoded for safety)
+  const sym = encodeURIComponent(t.symbol);
+  const bybitUrl = `https://www.bybit.com/trade/usdt/${sym}`;
+  const tvUrl = `https://www.tradingview.com/chart/?symbol=BYBIT:${sym}.P`;
+  const fundingUrl = `https://www.bybit.com/futures/trade/usdt/${sym}`;
+
+  return `<td colspan="11"><div class="detail-panel">
+    <div class="detail-section">
+      <h4>Pool Info (${poolCount} symbols)</h4>
+      <div class="detail-row-data">
+        ${poolSymbols}<br>
+        Balance: <span>$${fmtBig(t.pool_balance)}</span> | DD: <span>${fmtNum(poolDD, 2)}%</span> | ADL\uae4c\uc9c0: <span>${fmtNum(adlDist, 2)}%</span>
+      </div>
+      <div style="height:6px;background:#1e2636;border-radius:3px;margin-top:8px;overflow:hidden">
+        <div style="width:${adlBarW}%;height:100%;background:${adlBarColor};border-radius:3px"></div>
+      </div>
+      <div style="display:flex;justify-content:space-between;font-size:10px;color:#6b7280;margin-top:2px"><span>0%</span><span>ADL 30%</span></div>
+    </div>
+    <div class="detail-section">
+      <h4>Price Detail</h4>
+      <div class="detail-row-data">
+        Mark: <span>${fmtPrice(t.mark_price)}</span> | Index: <span>${fmtPrice(t.index_price)}</span> | Last: <span>${fmtPrice(t.last_price)}</span><br>
+        Mark-Last Gap: <span>${fmtNum(t.mark_last_gap_pct, 2)}%</span> | Mark-Index Gap: <span>${fmtNum(markIndexGap, 2)}%</span>
+      </div>
+    </div>
+    <div class="detail-section">
+      <h4>Binance Cross-ref</h4>
+      <div class="detail-row-data">
+        OI \ubcc0\ud654: <span class="${t.binance_oi_change_pct != null ? (t.binance_oi_change_pct > 5 ? 'num-neg' : '') : ''}">${t.binance_oi_change_pct != null ? fmtNum(t.binance_oi_change_pct, 2) + '%' : 'N/A'}</span> |
+        Volume \ubcc0\ud654: <span>${t.binance_volume_change_pct != null ? fmtNum(t.binance_volume_change_pct, 2) + '%' : 'N/A'}</span>
+      </div>
+      <div class="oi-ratio-wrap">
+        <div style="font-size:11px;color:#6b7280">OI / Pool Balance: <span style="color:${oiBarColor};font-weight:600">${fmtNum(oiRatio, 1)}%</span></div>
+        <div class="oi-ratio-bar"><div class="oi-ratio-fill" style="width:${oiBarW}%;background:${oiBarColor}"></div></div>
+      </div>
+    </div>
+    <div class="detail-section">
+      <h4>Score Breakdown</h4>
+      <div class="detail-row-data">${scoreHtml}</div>
+    </div>
+    <div class="detail-links">
+      <a href="${esc(bybitUrl)}" target="_blank" rel="noopener">Bybit \uac70\ub798</a>
+      <a href="${esc(tvUrl)}" target="_blank" rel="noopener">TradingView</a>
+      <a href="${esc(fundingUrl)}" target="_blank" rel="noopener">\ud380\ub529\ub960 \ucc28\ud2b8</a>
+    </div>
+  </div></td>`;
+}
+
+// ── Table ────────────────────────────────────────────────────────
 function renderTable() {
   const body = document.getElementById('tickerBody');
   let rows = Object.values(tickers);
@@ -264,6 +394,12 @@ function renderTable() {
   if (activeFilter === 'fake_gap') rows = rows.filter(r => r.is_fake_gap);
   else if (activeFilter === 'candidate') rows = rows.filter(r => r.is_candidate);
   else if (activeFilter === 'new_listing') rows = rows.filter(r => r.is_new_listing);
+
+  // Pool filter from heatmap click
+  if (poolFilter) {
+    const pool = poolsData.find(p => p.pool_hash === poolFilter);
+    if (pool) rows = rows.filter(r => pool.symbols.includes(r.symbol));
+  }
 
   rows.sort((a, b) => {
     let va = a[sortKey] ?? 0, vb = b[sortKey] ?? 0;
@@ -278,43 +414,36 @@ function renderTable() {
   document.getElementById('countNew').textContent = all.filter(r => r.is_new_listing).length;
 
   if (rows.length === 0) {
-    body.innerHTML = '<tr><td colspan="10" class="empty-state">No tickers matching filter</td></tr>';
+    body.innerHTML = '<tr><td colspan="11" class="empty-state">No tickers matching filter</td></tr>';
     return;
   }
 
-  body.innerHTML = rows.map(t => {
-    // Row risk color
+  let html = '';
+  for (const t of rows) {
     const rowCls = t.candidate_score >= 6 ? 'risk-high' : t.candidate_score >= 4 ? 'risk-mid' : '';
-
     const gapCls = t.mark_last_gap_pct >= 1 ? 'num-neg' : t.mark_last_gap_pct >= 0.3 ? 'num-neutral' : '';
     const fundCls = Math.abs(t.funding_rate) >= 0.05 ? 'num-neg' : Math.abs(t.funding_rate) >= 0.03 ? 'num-neutral' : '';
-
-    // Pool DD mini bar
     const pd = t.pool_drawdown_pct || 0;
     const barW = Math.min(pd / 30 * 100, 100);
     const barCls = pd >= 20 ? 'bar-red' : pd >= 10 ? 'bar-yellow' : 'bar-green';
     const poolDdCls = pd >= 15 ? 'num-neg' : pd >= 5 ? 'num-neutral' : '';
-
-    // Score pips
     const maxScore = 8;
     const pips = Array.from({length:maxScore}, (_,i) => {
       const filled = i < t.candidate_score;
       const high = filled && t.candidate_score >= 5;
       return `<div class="score-pip${filled ? (high ? ' high' : ' filled') : ''}"></div>`;
     }).join('');
-
-    // Score tooltip (native title)
     const bd = scoreBreakdown(t);
-    const tipText = bd.lines.map(([l, p]) => `${l}: +${p}`).join('\n') + `\n── Total: ${bd.total}`;
-
+    const tipText = bd.lines.map(([l, p]) => `${l}: +${p}`).join('\n') + `\n\u2500\u2500 Total: ${bd.total}`;
     const tags = [];
     if (t.is_fake_gap) tags.push('<span class="tag tag-fake">FAKE GAP</span>');
     if (t.is_candidate) tags.push('<span class="tag tag-candidate">CANDIDATE</span>');
 
-    return `<tr class="${rowCls}">
+    html += `<tr class="data-row ${rowCls}" data-sym="${esc(t.symbol)}">
       <td class="sym">${esc(t.symbol)}${t.is_new_listing ? '<span class="new-badge">NEW</span>' : ''}</td>
+      <td>${sparkSvg(t.symbol)}</td>
       <td>${fmtNum(t.last_price, t.last_price < 1 ? 6 : 2)}</td>
-      <td class="pool-dd-cell"><div class="pool-dd-bar ${barCls}" style="width:${barW}%"></div><span class="pool-dd-text ${poolDdCls}">${t.pool_drawdown_pct != null ? fmtNum(pd, 2) + '%' : '—'}</span></td>
+      <td class="pool-dd-cell"><div class="pool-dd-bar ${barCls}" style="width:${barW}%"></div><span class="pool-dd-text ${poolDdCls}">${t.pool_drawdown_pct != null ? fmtNum(pd, 2) + '%' : '\u2014'}</span></td>
       <td>${fmtBig(t.pool_balance)}</td>
       <td class="${gapCls}">${fmtNum(t.mark_last_gap_pct)}%</td>
       <td class="${fundCls}">${fmtNum(t.funding_rate, 4)}%</td>
@@ -323,69 +452,81 @@ function renderTable() {
       <td><div class="score-bar" title="${esc(tipText)}">${pips}</div></td>
       <td>${tags.join(' ')}</td>
     </tr>`;
-  }).join('');
+
+    if (expandedSymbol === t.symbol) {
+      html += `<tr class="detail-row">${buildDetail(t)}</tr>`;
+    }
+  }
+  body.innerHTML = html;
+
+  // Row click handlers
+  body.querySelectorAll('.data-row').forEach(row => {
+    row.addEventListener('click', () => {
+      const sym = row.dataset.sym;
+      expandedSymbol = expandedSymbol === sym ? null : sym;
+      renderTable();
+    });
+  });
 }
 
+// ── WebSocket ───────────────────────────────────────────────────
 function connectWS() {
   const dot = document.getElementById('wsDot');
   const status = document.getElementById('wsStatus');
   const ws = new WebSocket(WS_URL);
-
-  ws.onopen = () => {
-    dot.style.background = '#22c55e';
-    status.textContent = 'Connected';
-  };
-  ws.onclose = () => {
-    dot.style.background = '#ef4444';
-    status.textContent = 'Reconnecting...';
-    setTimeout(connectWS, 3000);
-  };
+  ws.onopen = () => { dot.style.background = '#22c55e'; status.textContent = 'Connected'; };
+  ws.onclose = () => { dot.style.background = '#ef4444'; status.textContent = 'Reconnecting...'; setTimeout(connectWS, 3000); };
   ws.onerror = () => ws.close();
   ws.onmessage = (e) => {
     const msg = JSON.parse(e.data);
     if (msg.type === 'ping') return;
-    if (msg.insurance_fund) {
-      insuranceFund = msg.insurance_fund;
-      updateFundCard();
-    }
+    if (msg.insurance_fund) { insuranceFund = msg.insurance_fund; updateFundCard(); }
     if (msg.tickers) {
       for (const t of msg.tickers) {
         tickers[t.symbol] = t;
+        if (!priceHistory[t.symbol]) priceHistory[t.symbol] = [];
+        priceHistory[t.symbol].push(t.last_price);
+        if (priceHistory[t.symbol].length > MAX_SPARK) priceHistory[t.symbol].shift();
       }
-      renderTable();
+      scheduleRender();
     }
   };
+}
+
+// ── Load data ───────────────────────────────────────────────────
+async function loadPools() {
+  try {
+    const res = await fetch(API_BASE + '/api/adl/pools');
+    poolsData = await res.json();
+    renderHeatmap();
+  } catch(e) { console.warn('Pools load failed', e); }
 }
 
 async function loadSnapshot() {
   try {
     const res = await fetch(API_BASE + '/api/adl/snapshot');
     const data = await res.json();
-    if (data.insurance_fund) {
-      insuranceFund = data.insurance_fund;
-      updateFundCard();
-    }
-    if (data.tickers) {
-      for (const t of data.tickers) tickers[t.symbol] = t;
-      renderTable();
-    }
+    if (data.insurance_fund) { insuranceFund = data.insurance_fund; updateFundCard(); }
+    if (data.tickers) { for (const t of data.tickers) tickers[t.symbol] = t; renderTable(); }
   } catch(e) { console.warn('Snapshot load failed', e); }
-
   try {
     const res = await fetch(API_BASE + '/api/adl/insurance');
     const data = await res.json();
-    if (data.total_balance > 0) {
-      insuranceFund = data;
-      updateFundCard();
-    }
-  } catch(e) {}
+    if (data.total_balance > 0) { insuranceFund = data; updateFundCard(); }
+  } catch(e) { console.warn('Insurance load failed', e); }
 }
 
+// Refresh pools every 60s
+setInterval(loadPools, 60000);
+
+// ── Events ──────────────────────────────────────────────────────
 document.querySelectorAll('.filter-btn').forEach(btn => {
   btn.addEventListener('click', () => {
     document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
     btn.classList.add('active');
     activeFilter = btn.dataset.filter;
+    poolFilter = null;
+    renderHeatmap();
     renderTable();
   });
 });
@@ -399,7 +540,8 @@ document.querySelectorAll('th[data-sort]').forEach(th => {
   });
 });
 
-loadSnapshot().then(connectWS);
+// Boot
+Promise.all([loadSnapshot(), loadPools()]).then(connectWS);
 </script>
 </body>
 </html>

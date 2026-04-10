@@ -187,6 +187,7 @@ class ADLPipeline:
         any_warning = False
         warning_pools: list[PoolStatus] = []
         new_symbol_pool: dict[str, dict[str, Any]] = {}
+        all_pool_details: list[dict[str, Any]] = []
 
         for idx, pool in enumerate(pools):
             balance = float(pool.get("balance", "0"))
@@ -226,9 +227,19 @@ class ADLPipeline:
                 "pool_index": idx,
                 "balance": round(balance, 2),
                 "drawdown_pct": round(drawdown_pct, 4),
+                "pool_hash": pool_hash,
             }
             for sym in pool_symbols:
                 new_symbol_pool[sym] = pool_info
+
+            all_pool_details.append({
+                "pool_hash": pool_hash,
+                "balance": round(balance, 2),
+                "high_8h": round(high_8h, 2),
+                "drawdown_pct": round(drawdown_pct, 4),
+                "symbols_count": len(pool_symbols),
+                "symbols": pool_symbols,
+            })
 
             # Track pools with significant drawdown (>10%)
             if drawdown_pct > 10:
@@ -256,6 +267,7 @@ class ADLPipeline:
         )
 
         await r.setex("adl:insurance:latest", 120, status.model_dump_json())
+        await r.setex("adl:pools:latest", 120, json.dumps(all_pool_details))
         logger.info(
             "Insurance fund: %.2f (%d pools) / drawdown: %.4f%% / warning_pools: %d / adl: %s",
             total_balance, len(pools), total_drawdown, len(warning_pools), any_warning,

@@ -28,6 +28,15 @@ class InsuranceFundStatus(BaseModel):
     timestamp: float
 
 
+class PoolDetail(BaseModel):
+    pool_hash: str
+    balance: float
+    high_8h: float
+    drawdown_pct: float
+    symbols_count: int
+    symbols: list[str]
+
+
 class ADLTickerPayload(BaseModel):
     symbol: str
     last_price: float
