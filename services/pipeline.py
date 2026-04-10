@@ -13,6 +13,7 @@ Bybit insurance fund structure (Dec 2025+):
 from __future__ import annotations
 
 import asyncio
+import hashlib
 import json
 import logging
 import re
@@ -193,12 +194,16 @@ class ADLPipeline:
                 continue
 
             symbols_str = pool.get("symbols", "")
-            pool_symbols = [s for s in symbols_str.split(",") if s and _SYMBOL_RE.match(s)]
+            # Skip pools with expiring contracts (contain '-', e.g. BTCUSDT-29MAY26)
+            if "-" in symbols_str:
+                continue
+            pool_symbols = sorted([s for s in symbols_str.split(",") if s and _SYMBOL_RE.match(s)])
 
             total_balance += balance
 
-            # Per-pool 8h rolling high
-            zkey = f"adl:insurance:pool:{idx}:high8h"
+            # Stable pool key: hash of sorted symbols (immune to API order changes)
+            pool_hash = hashlib.md5(",".join(pool_symbols).encode()).hexdigest()[:12]
+            zkey = f"adl:insurance:pool:{pool_hash}:high8h"
             member = f"{balance}:{now}"
             await r.zadd(zkey, {member: now})
             await r.zremrangebyscore(zkey, "-inf", cutoff)

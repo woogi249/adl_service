@@ -15,7 +15,6 @@ header h1 span{color:#4a9eff}
 @keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
 .conn-status{font-size:12px;color:#8892a4;display:flex;align-items:center}
 
-/* Insurance Fund Card */
 .fund-card{background:#111827;border:1px solid #1e2636;border-radius:12px;padding:20px;margin-bottom:16px}
 .fund-card.warning{border-color:#ef4444;background:#1a0f0f}
 .fund-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
@@ -37,36 +36,56 @@ header h1 span{color:#4a9eff}
 .fill-safe{background:linear-gradient(90deg,#22c55e,#4ade80)}
 .fill-warn{background:linear-gradient(90deg,#ef4444,#f87171)}
 
-/* Filters */
 .filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
 .filter-btn{background:#1e2636;border:1px solid #2d3748;color:#8892a4;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:12px;transition:all .15s}
 .filter-btn:hover{border-color:#4a9eff;color:#e1e5eb}
 .filter-btn.active{background:#1e3a5f;border-color:#4a9eff;color:#4a9eff}
 .filter-count{font-size:10px;background:#2d3748;padding:1px 6px;border-radius:10px;margin-left:4px}
 
+/* Score Legend */
+.legend{background:#111827;border:1px solid #1e2636;border-radius:8px;padding:10px 16px;margin-bottom:12px;display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+.legend-title{font-size:11px;color:#6b7280;font-weight:600;text-transform:uppercase;letter-spacing:.5px;margin-right:4px}
+.legend-item{font-size:11px;color:#8892a4;display:flex;align-items:center;gap:4px}
+.legend-pts{color:#4a9eff;font-weight:600}
+.legend-sep{color:#2d3748}
+
 /* Table */
-.table-wrap{background:#111827;border:1px solid #1e2636;border-radius:12px;overflow:hidden}
+.table-wrap{background:#111827;border:1px solid #1e2636;border-radius:12px;overflow-x:auto;overflow-y:visible}
 table{width:100%;border-collapse:collapse}
 thead{background:#0d1117}
 th{padding:10px 12px;text-align:left;font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;font-weight:600;border-bottom:1px solid #1e2636;cursor:pointer;user-select:none;white-space:nowrap}
 th:hover{color:#e1e5eb}
 td{padding:8px 12px;border-bottom:1px solid #1a1f2e;font-size:13px;white-space:nowrap}
-tr:hover{background:#151c28}
+tr:hover{background:#151c28 !important}
+tr.risk-high{background:rgba(239,68,68,.08)}
+tr.risk-mid{background:rgba(251,191,36,.06)}
 .sym{font-weight:600;color:#f0f2f5}
 .new-badge{font-size:9px;background:#7c3aed;color:#fff;padding:1px 5px;border-radius:3px;margin-left:4px;vertical-align:middle}
 .tag{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:600}
 .tag-fake{background:#7f1d1d;color:#fca5a5}
 .tag-candidate{background:#1e3a5f;color:#93c5fd}
 .num-pos{color:#4ade80}.num-neg{color:#f87171}.num-neutral{color:#8892a4}
-.score-bar{display:inline-flex;gap:2px}
+
+/* Score pip */
+.score-bar{display:inline-flex;gap:2px;cursor:help}
 .score-pip{width:6px;height:14px;border-radius:2px;background:#1e2636}
 .score-pip.filled{background:#3b82f6}
 .score-pip.high{background:#ef4444}
+
+/* Pool DD mini bar */
+.pool-dd-cell{position:relative;min-width:90px}
+.pool-dd-bar{position:absolute;left:0;top:0;bottom:0;border-radius:2px;opacity:.15;transition:width .3s}
+.pool-dd-bar.bar-green{background:#22c55e}
+.pool-dd-bar.bar-yellow{background:#fbbf24}
+.pool-dd-bar.bar-red{background:#ef4444}
+.pool-dd-text{position:relative;z-index:1}
+
 .empty-state{text-align:center;padding:60px;color:#6b7280}
 
 @media(max-width:768px){
   .fund-metrics{grid-template-columns:repeat(2,1fr)}
   .table-wrap{overflow-x:auto}
+  .legend{flex-direction:column;align-items:flex-start}
 }
 </style>
 </head>
@@ -112,6 +131,26 @@ tr:hover{background:#151c28}
     <button class="filter-btn" data-filter="fake_gap">Fake Gap <span class="filter-count" id="countFake">0</span></button>
     <button class="filter-btn" data-filter="candidate">Candidate <span class="filter-count" id="countCandidate">0</span></button>
     <button class="filter-btn" data-filter="new_listing">New Listing <span class="filter-count" id="countNew">0</span></button>
+  </div>
+
+  <!-- Score Legend -->
+  <div class="legend">
+    <span class="legend-title">Score:</span>
+    <span class="legend-item">Pool DD &ge;15% <span class="legend-pts">+3</span></span>
+    <span class="legend-sep">|</span>
+    <span class="legend-item">&ge;10% <span class="legend-pts">+2</span></span>
+    <span class="legend-sep">|</span>
+    <span class="legend-item">&ge;5% <span class="legend-pts">+1</span></span>
+    <span class="legend-sep">|</span>
+    <span class="legend-item">Small Pool &lt;$5M <span class="legend-pts">+1</span></span>
+    <span class="legend-sep">|</span>
+    <span class="legend-item">Funding &ge;0.05% <span class="legend-pts">+2</span></span>
+    <span class="legend-sep">|</span>
+    <span class="legend-item">&ge;0.03% <span class="legend-pts">+1</span></span>
+    <span class="legend-sep">|</span>
+    <span class="legend-item">Gap &ge;1% <span class="legend-pts">+2</span></span>
+    <span class="legend-sep">|</span>
+    <span class="legend-item">&ge;0.3% <span class="legend-pts">+1</span></span>
   </div>
 
   <div class="table-wrap">
@@ -162,6 +201,24 @@ const fmtTime = (ts) => {
   return d.toLocaleTimeString('ko-KR', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
 };
 
+// Compute score breakdown for tooltip
+function scoreBreakdown(t) {
+  const lines = [];
+  let total = 0;
+  const pd = t.pool_drawdown_pct || 0;
+  if (pd >= 15) { lines.push(['Pool DD ≥15%', 3]); total += 3; }
+  else if (pd >= 10) { lines.push(['Pool DD ≥10%', 2]); total += 2; }
+  else if (pd >= 5) { lines.push(['Pool DD ≥5%', 1]); total += 1; }
+  if (t.pool_balance != null && t.pool_balance < 5000000) { lines.push(['Small Pool <$5M', 1]); total += 1; }
+  const af = Math.abs(t.funding_rate);
+  if (af >= 0.05) { lines.push(['Funding ≥0.05%', 2]); total += 2; }
+  else if (af >= 0.03) { lines.push(['Funding ≥0.03%', 1]); total += 1; }
+  const gap = t.mark_last_gap_pct;
+  if (gap >= 1.0) { lines.push(['Gap ≥1%', 2]); total += 2; }
+  else if (gap >= 0.3) { lines.push(['Gap ≥0.3%', 1]); total += 1; }
+  return { lines, total };
+}
+
 function updateFundCard() {
   const f = insuranceFund;
   if (!f) return;
@@ -183,7 +240,7 @@ function updateFundCard() {
   document.getElementById('fundTime').textContent = fmtTime(f.timestamp);
 
   const fill = document.getElementById('drawdownFill');
-  const pct = Math.min(f.total_drawdown_pct / 30 * 100, 100); // 30% = full bar (ADL threshold)
+  const pct = Math.min(f.total_drawdown_pct / 30 * 100, 100);
   fill.style.width = pct + '%';
 
   if (f.adl_warning) {
@@ -225,29 +282,44 @@ function renderTable() {
   }
 
   body.innerHTML = rows.map(t => {
+    // Row risk color
+    const rowCls = t.candidate_score >= 6 ? 'risk-high' : t.candidate_score >= 4 ? 'risk-mid' : '';
+
     const gapCls = t.mark_last_gap_pct >= 1 ? 'num-neg' : t.mark_last_gap_pct >= 0.3 ? 'num-neutral' : '';
     const fundCls = Math.abs(t.funding_rate) >= 0.05 ? 'num-neg' : Math.abs(t.funding_rate) >= 0.03 ? 'num-neutral' : '';
-    const poolDdCls = (t.pool_drawdown_pct || 0) >= 15 ? 'num-neg' : (t.pool_drawdown_pct || 0) >= 5 ? 'num-neutral' : '';
+
+    // Pool DD mini bar
+    const pd = t.pool_drawdown_pct || 0;
+    const barW = Math.min(pd / 30 * 100, 100);
+    const barCls = pd >= 20 ? 'bar-red' : pd >= 10 ? 'bar-yellow' : 'bar-green';
+    const poolDdCls = pd >= 15 ? 'num-neg' : pd >= 5 ? 'num-neutral' : '';
+
+    // Score pips
     const maxScore = 8;
     const pips = Array.from({length:maxScore}, (_,i) => {
       const filled = i < t.candidate_score;
       const high = filled && t.candidate_score >= 5;
       return `<div class="score-pip${filled ? (high ? ' high' : ' filled') : ''}"></div>`;
     }).join('');
+
+    // Score tooltip (native title)
+    const bd = scoreBreakdown(t);
+    const tipText = bd.lines.map(([l, p]) => `${l}: +${p}`).join('\n') + `\n── Total: ${bd.total}`;
+
     const tags = [];
     if (t.is_fake_gap) tags.push('<span class="tag tag-fake">FAKE GAP</span>');
     if (t.is_candidate) tags.push('<span class="tag tag-candidate">CANDIDATE</span>');
 
-    return `<tr>
+    return `<tr class="${rowCls}">
       <td class="sym">${t.symbol}${t.is_new_listing ? '<span class="new-badge">NEW</span>' : ''}</td>
       <td>${fmtNum(t.last_price, t.last_price < 1 ? 6 : 2)}</td>
-      <td class="${poolDdCls}">${t.pool_drawdown_pct != null ? fmtNum(t.pool_drawdown_pct, 2) + '%' : '—'}</td>
+      <td class="pool-dd-cell"><div class="pool-dd-bar ${barCls}" style="width:${barW}%"></div><span class="pool-dd-text ${poolDdCls}">${t.pool_drawdown_pct != null ? fmtNum(pd, 2) + '%' : '—'}</span></td>
       <td>${fmtBig(t.pool_balance)}</td>
       <td class="${gapCls}">${fmtNum(t.mark_last_gap_pct)}%</td>
       <td class="${fundCls}">${fmtNum(t.funding_rate, 4)}%</td>
       <td>${fmtBig(t.open_interest)}</td>
       <td>${fmtBig(t.volume_24h)}</td>
-      <td><div class="score-bar">${pips}</div></td>
+      <td><div class="score-bar" title="${tipText}">${pips}</div></td>
       <td>${tags.join(' ')}</td>
     </tr>`;
   }).join('');
