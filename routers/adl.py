@@ -127,7 +127,20 @@ async def adl_snapshot(request: Request):
             return json.loads(raw)
     except (ConnectionError, OSError, redis_exc.ConnectionError, redis_exc.RedisError):
         logger.warning("Redis unavailable for snapshot")
-    return {"tickers": [], "updated_at": None}
+    return {"insurance_fund": None, "tickers": [], "updated_at": None}
+
+
+@router.get("/insurance")
+async def insurance_fund_status(request: Request):
+    _check_rate(request.client.host if request.client else "unknown")
+    try:
+        r = await _get_redis()
+        raw = await r.get("adl:insurance:latest")
+        if raw:
+            return json.loads(raw)
+    except (ConnectionError, OSError, redis_exc.ConnectionError, redis_exc.RedisError):
+        logger.warning("Redis unavailable for insurance fund status")
+    return {"coin": "USDT", "total_balance": 0, "total_high_8h": 0, "total_drawdown_pct": 0, "adl_warning": False, "warning_pools": [], "timestamp": None}
 
 
 @router.get("/symbols")

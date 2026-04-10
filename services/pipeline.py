@@ -1,11 +1,13 @@
-"""Bybit ADL Drawdown / Fake-Gap Detection Pipeline.
+"""Bybit ADL Insurance Fund Drawdown / Fake-Gap Detection Pipeline.
 
-Connects to Bybit linear-perp WebSocket, tracks 8-hour rolling highs in Redis,
-computes drawdown warnings, and cross-references Binance for fake-gap detection.
+Monitors Bybit insurance fund pools (per-pool 8h drawdown tracking),
+tracks per-symbol risk signals via WebSocket, and cross-references Binance
+for fake-gap detection.
 
-Security fixes applied:
-- Symbol validation (alphanumeric only)
-- Price stored in sorted set member (no key explosion)
+Bybit insurance fund structure (Dec 2025+):
+- New Listing Pool: min $8M, first 30 days, 30% ADL threshold
+- Portfolio Pool: $2-4M, up to 9 contracts, 30% ADL threshold
+- Main Pool: largest pool, mature contracts, 30% ADL threshold
 """
 
 from __future__ import annotations
@@ -22,7 +24,13 @@ import redis.asyncio as aioredis
 import websockets
 
 from config import get_settings
-from models.schemas import ADLBroadcast, ADLTickerPayload, SymbolMeta
+from models.schemas import (
+    ADLBroadcast,
+    ADLTickerPayload,
+    InsuranceFundStatus,
+    PoolStatus,
+    SymbolMeta,
+)
 
 logger = logging.getLogger("adl_pipeline")
 settings = get_settings()
@@ -31,6 +39,7 @@ _pipeline_instance: ADLPipeline | None = None
 
 BYBIT_WS_URL = "wss://stream.bybit.com/v5/public/linear"
 BYBIT_REST_INSTRUMENTS = "https://api.bybit.com/v5/market/instruments-info"
+BYBIT_INSURANCE_URL = "https://api.bybit.com/v5/market/insurance"
 BINANCE_OI_URL = "https://fapi.binance.com/fapi/v1/openInterest"
 BINANCE_TICKER_URL = "https://fapi.binance.com/fapi/v1/ticker/24hr"
 
@@ -39,9 +48,19 @@ NEW_LISTING_SECONDS = settings.adl_new_listing_days * 86400
 SUBSCRIBE_BATCH = 10
 SNAPSHOT_TTL = 60
 HIGH8H_TTL = EIGHT_HOURS + 60
+SMALL_POOL_THRESHOLD = 5_000_000  # $5M — pools below this are more vulnerable
 
-# Symbol must be alphanumeric (e.g. BTCUSDT)
 _SYMBOL_RE = re.compile(r"^[A-Z0-9]+$")
+
+_LUA_MAX_VALUE = """
+local members = redis.call('ZRANGE', KEYS[1], 0, -1)
+local mx = 0
+for i = 1, #members do
+    local p = tonumber(string.match(members[i], '^([^:]+)'))
+    if p and p > mx then mx = p end
+end
+return tostring(mx)
+"""
 
 
 class SymbolRegistry:
@@ -105,6 +124,8 @@ class ADLPipeline:
         )
         self._redis: aioredis.Redis | None = None
         self._registry = SymbolRegistry(self._http)
+        # symbol -> {pool_index, balance, drawdown_pct}
+        self._symbol_pool: dict[str, dict[str, Any]] = {}
 
     async def run(self) -> None:
         global _pipeline_instance
@@ -114,10 +135,16 @@ class ADLPipeline:
         logger.info("ADL pipeline starting")
 
         await self._registry.refresh()
-        await asyncio.gather(self._refresh_loop(), self._ws_loop())
+        await asyncio.gather(
+            self._refresh_loop(),
+            self._ws_loop(),
+            self._insurance_poll_loop(),
+        )
 
     def stop(self) -> None:
         self._running = False
+
+    # ── Symbol registry refresh ──────────────────────────────────────
 
     async def _refresh_loop(self) -> None:
         while self._running:
@@ -126,6 +153,112 @@ class ADLPipeline:
                 await self._registry.refresh()
             except Exception:
                 logger.exception("Symbol registry refresh failed")
+
+    # ── Insurance fund polling (per-pool) ────────────────────────────
+
+    async def _insurance_poll_loop(self) -> None:
+        while self._running:
+            try:
+                await self._poll_insurance_fund()
+            except Exception:
+                logger.exception("Insurance fund poll failed")
+            await asyncio.sleep(settings.adl_insurance_poll_interval)
+
+    async def _poll_insurance_fund(self) -> None:
+        r = self._redis
+        assert r is not None
+
+        resp = await self._http.get(BYBIT_INSURANCE_URL, params={"coin": "USDT"})
+        data = resp.json()
+
+        if data.get("retCode") != 0:
+            logger.error("Bybit insurance API error: %s", data.get("retMsg"))
+            return
+
+        pools = data.get("result", {}).get("list", [])
+        if not pools:
+            return
+
+        now = time.time()
+        cutoff = now - EIGHT_HOURS
+        total_balance = 0.0
+        total_high_8h = 0.0
+        any_warning = False
+        warning_pools: list[PoolStatus] = []
+        new_symbol_pool: dict[str, dict[str, Any]] = {}
+
+        for idx, pool in enumerate(pools):
+            balance = float(pool.get("balance", "0"))
+            if balance <= 0:
+                continue
+
+            symbols_str = pool.get("symbols", "")
+            pool_symbols = [s for s in symbols_str.split(",") if s and _SYMBOL_RE.match(s)]
+
+            total_balance += balance
+
+            # Per-pool 8h rolling high
+            zkey = f"adl:insurance:pool:{idx}:high8h"
+            member = f"{balance}:{now}"
+            await r.zadd(zkey, {member: now})
+            await r.zremrangebyscore(zkey, "-inf", cutoff)
+            await r.expire(zkey, HIGH8H_TTL)
+
+            result = await r.eval(_LUA_MAX_VALUE, 1, zkey)
+            high_8h = max(float(result) if result else balance, balance)
+            total_high_8h += high_8h
+
+            drawdown_pct = (high_8h - balance) / high_8h * 100 if high_8h > 0 else 0.0
+            pool_warning = drawdown_pct >= settings.adl_drawdown_threshold
+
+            if pool_warning:
+                any_warning = True
+
+            # Map symbols to their pool info
+            pool_info = {
+                "pool_index": idx,
+                "balance": round(balance, 2),
+                "drawdown_pct": round(drawdown_pct, 4),
+            }
+            for sym in pool_symbols:
+                new_symbol_pool[sym] = pool_info
+
+            # Track pools with significant drawdown (>10%)
+            if drawdown_pct > 10:
+                warning_pools.append(PoolStatus(
+                    pool_index=idx,
+                    balance=round(balance, 2),
+                    high_8h=round(high_8h, 2),
+                    drawdown_pct=round(drawdown_pct, 4),
+                    symbols_count=len(pool_symbols),
+                    adl_warning=pool_warning,
+                ))
+
+        self._symbol_pool = new_symbol_pool
+
+        total_drawdown = (total_high_8h - total_balance) / total_high_8h * 100 if total_high_8h > 0 else 0.0
+
+        status = InsuranceFundStatus(
+            coin="USDT",
+            total_balance=round(total_balance, 2),
+            total_high_8h=round(total_high_8h, 2),
+            total_drawdown_pct=round(total_drawdown, 4),
+            adl_warning=any_warning,
+            warning_pools=warning_pools,
+            timestamp=now,
+        )
+
+        await r.setex("adl:insurance:latest", 120, status.model_dump_json())
+        logger.info(
+            "Insurance fund: %.2f (%d pools) / drawdown: %.4f%% / warning_pools: %d / adl: %s",
+            total_balance, len(pools), total_drawdown, len(warning_pools), any_warning,
+        )
+
+        if any_warning:
+            broadcast = ADLBroadcast(ts=now, insurance_fund=status, tickers=[])
+            await r.publish("adl:broadcast", broadcast.model_dump_json())
+
+    # ── Bybit WebSocket ──────────────────────────────────────────────
 
     async def _ws_loop(self) -> None:
         while self._running:
@@ -164,38 +297,60 @@ class ADLPipeline:
             await asyncio.sleep(0.05)
         logger.info("Subscribed to %d ticker streams", len(symbols))
 
+    # ── Per-symbol tick handling ─────────────────────────────────────
+
     async def _handle_tick(self, data: dict[str, Any]) -> None:
         symbol = data.get("symbol", "")
         if not symbol or "-" in symbol or not _SYMBOL_RE.match(symbol):
             return
 
-        last_price = _float(data.get("lastPrice"))
-        mark_price = _float(data.get("markPrice"))
-        index_price = _float(data.get("indexPrice"))
-        funding_rate = _float(data.get("fundingRate")) * 100
-        open_interest = _float(data.get("openInterest"))
-        volume_24h = _float(data.get("turnover24h"))
+        raw_last = data.get("lastPrice")
+        raw_mark = data.get("markPrice")
+        raw_index = data.get("indexPrice")
+        raw_funding = data.get("fundingRate")
+        raw_oi = data.get("openInterest")
+        raw_vol = data.get("turnover24h")
 
-        if last_price <= 0:
-            return
-
-        now = time.time()
         r = self._redis
         assert r is not None
 
-        # ── 8h rolling high (price encoded in sorted set member) ─────
-        zkey = f"adl:high8h:{symbol}"
-        member = f"{last_price}:{now}"
-        await r.zadd(zkey, {member: now})
-        cutoff = now - EIGHT_HOURS
-        await r.zremrangebyscore(zkey, "-inf", cutoff)
-        await r.expire(zkey, HIGH8H_TTL)
+        cache_key = f"adl:latest:{symbol}"
+        cached_raw = await r.get(cache_key)
+        cached: dict[str, float] = {}
+        if cached_raw:
+            try:
+                cached = json.loads(cached_raw)
+            except json.JSONDecodeError:
+                pass
 
-        high_8h = await self._get_8h_high(symbol, last_price)
+        if raw_last is not None:
+            cached["last"] = _float(raw_last)
+        if raw_mark is not None:
+            cached["mark"] = _float(raw_mark)
+        if raw_index is not None:
+            cached["index"] = _float(raw_index)
+        if raw_funding is not None:
+            cached["funding"] = _float(raw_funding) * 100
+        if raw_oi is not None:
+            cached["oi"] = _float(raw_oi)
+        if raw_vol is not None:
+            cached["vol"] = _float(raw_vol)
 
-        drawdown_pct = (high_8h - last_price) / high_8h * 100 if high_8h > 0 else 0.0
+        await r.setex(cache_key, 600, json.dumps(cached))
+
+        last_price = cached.get("last", 0.0)
+        mark_price = cached.get("mark", 0.0)
+        index_price = cached.get("index", 0.0)
+        funding_rate = cached.get("funding", 0.0)
+        open_interest = cached.get("oi", 0.0)
+        volume_24h = cached.get("vol", 0.0)
+
+        if last_price <= 0 or mark_price <= 0 or index_price <= 0:
+            return
+
+        now = time.time()
+
         mark_last_gap_pct = abs(mark_price - last_price) / last_price * 100 if last_price > 0 else 0.0
-        adl_warning = drawdown_pct >= settings.adl_drawdown_threshold
 
         meta = self._registry.symbols.get(symbol)
         is_new_listing = meta.is_new_listing if meta else False
@@ -213,73 +368,84 @@ class ADLPipeline:
                     await self._check_fake_gap(symbol)
                 )
 
-        # ── candidate score ──────────────────────────────────────────
+        # ── pool info for this symbol ────────────────────────────────
+        pool_info = self._symbol_pool.get(symbol)
+        pool_balance: float | None = None
+        pool_drawdown: float | None = None
+        if pool_info:
+            pool_balance = pool_info["balance"]
+            pool_drawdown = pool_info["drawdown_pct"]
+
+        # ── candidate score (Bybit-aligned) ──────────────────────────
         score = 0
-        if 5 <= drawdown_pct < 10:
+
+        # Pool drawdown proximity (closer to 30% ADL = higher risk)
+        if pool_drawdown is not None:
+            if pool_drawdown >= 15:
+                score += 3
+            elif pool_drawdown >= 10:
+                score += 2
+            elif pool_drawdown >= 5:
+                score += 1
+
+        # Small pool vulnerability
+        if pool_balance is not None and pool_balance < SMALL_POOL_THRESHOLD:
             score += 1
-        elif 10 <= drawdown_pct < 15:
-            score += 2
-        if is_new_listing:
-            score += 1
+
+        # Extreme funding rate
         abs_funding = abs(funding_rate)
         if abs_funding >= 0.05:
             score += 2
         elif abs_funding >= 0.03:
             score += 1
-        if 0.3 <= mark_last_gap_pct < 1.0:
+
+        # Mark-last price gap
+        if mark_last_gap_pct >= 1.0:
+            score += 2
+        elif 0.3 <= mark_last_gap_pct < 1.0:
             score += 1
 
         is_candidate = score >= 1
 
-        if not (adl_warning or is_fake_gap or is_candidate or drawdown_pct > 10):
+        if not (is_fake_gap or is_candidate):
             return
+
+        # Load current insurance fund status for broadcast
+        insurance_fund: InsuranceFundStatus | None = None
+        ins_raw = await r.get("adl:insurance:latest")
+        if ins_raw:
+            try:
+                insurance_fund = InsuranceFundStatus.model_validate_json(ins_raw)
+            except Exception:
+                pass
 
         payload = ADLTickerPayload(
             symbol=symbol,
             last_price=last_price,
             mark_price=mark_price,
             index_price=index_price,
-            high_8h=high_8h,
-            drawdown_pct=round(drawdown_pct, 2),
             mark_last_gap_pct=round(mark_last_gap_pct, 2),
             funding_rate=round(funding_rate, 4),
             open_interest=round(open_interest, 2),
             volume_24h=round(volume_24h, 2),
             is_new_listing=is_new_listing,
-            adl_warning=adl_warning,
             is_fake_gap=is_fake_gap,
             is_candidate=is_candidate,
             candidate_score=score,
+            pool_balance=pool_balance,
+            pool_drawdown_pct=round(pool_drawdown, 4) if pool_drawdown is not None else None,
             binance_oi_change_pct=round(binance_oi_change, 2) if binance_oi_change is not None else None,
             binance_volume_change_pct=round(binance_vol_change, 2) if binance_vol_change is not None else None,
             timestamp=now,
         )
 
-        broadcast = ADLBroadcast(ts=now, tickers=[payload])
+        broadcast = ADLBroadcast(ts=now, insurance_fund=insurance_fund, tickers=[payload])
         msg = broadcast.model_dump_json()
 
         await r.publish("adl:broadcast", msg)
         await self._update_snapshot(payload)
 
-    async def _get_8h_high(self, symbol: str, current: float) -> float:
-        r = self._redis
-        assert r is not None
-
-        zkey = f"adl:high8h:{symbol}"
-        members = await r.zrange(zkey, 0, -1)
-        if not members:
-            return current
-
-        high = current
-        for member in members:
-            try:
-                price_str = member.split(":")[0]
-                p = float(price_str)
-                if p > high:
-                    high = p
-            except (ValueError, IndexError):
-                continue
-        return high
+    # ── Snapshot ─────────────────────────────────────────────────────
 
     async def _update_snapshot(self, ticker: ADLTickerPayload) -> None:
         r = self._redis
@@ -287,20 +453,32 @@ class ADLPipeline:
 
         snap_raw = await r.get("adl:snapshot")
         tickers: dict[str, dict] = {}
+        insurance_fund: dict | None = None
         if snap_raw:
             try:
                 existing = json.loads(snap_raw)
                 for t in existing.get("tickers", []):
                     tickers[t["symbol"]] = t
+                insurance_fund = existing.get("insurance_fund")
             except (json.JSONDecodeError, KeyError):
+                pass
+
+        ins_raw = await r.get("adl:insurance:latest")
+        if ins_raw:
+            try:
+                insurance_fund = json.loads(ins_raw)
+            except json.JSONDecodeError:
                 pass
 
         tickers[ticker.symbol] = ticker.model_dump()
         snapshot = {
+            "insurance_fund": insurance_fund,
             "tickers": list(tickers.values()),
             "updated_at": ticker.timestamp,
         }
         await r.setex("adl:snapshot", SNAPSHOT_TTL, json.dumps(snapshot))
+
+    # ── Binance cross-reference ──────────────────────────────────────
 
     async def _check_fake_gap(
         self, symbol: str

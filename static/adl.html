@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ADL Insurance Fund Monitor</title>
+<style>
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:#0a0e17;color:#e1e5eb;font-family:'Inter',-apple-system,BlinkMacSystemFont,sans-serif;font-size:14px}
+.container{max-width:1400px;margin:0 auto;padding:16px}
+header{display:flex;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid #1e2636;margin-bottom:16px}
+header h1{font-size:18px;font-weight:600;color:#f0f2f5}
+header h1 span{color:#4a9eff}
+.status-dot{display:inline-block;width:8px;height:8px;border-radius:50%;margin-right:6px;background:#3b82f6;animation:pulse 2s infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.4}}
+.conn-status{font-size:12px;color:#8892a4;display:flex;align-items:center}
+
+/* Insurance Fund Card */
+.fund-card{background:#111827;border:1px solid #1e2636;border-radius:12px;padding:20px;margin-bottom:16px}
+.fund-card.warning{border-color:#ef4444;background:#1a0f0f}
+.fund-header{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.fund-title{font-size:14px;color:#8892a4;font-weight:500}
+.fund-badge{font-size:11px;padding:3px 10px;border-radius:20px;font-weight:600}
+.badge-safe{background:#0d2818;color:#4ade80;border:1px solid #166534}
+.badge-warn{background:#2d1215;color:#f87171;border:1px solid #991b1b;animation:blink 1s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.6}}
+.fund-metrics{display:grid;grid-template-columns:repeat(5,1fr);gap:16px}
+.metric{text-align:center}
+.metric-label{font-size:11px;color:#6b7280;margin-bottom:4px;text-transform:uppercase;letter-spacing:.5px}
+.metric-value{font-size:22px;font-weight:700;color:#f0f2f5}
+.metric-value.sm{font-size:14px}
+.metric-value.negative{color:#f87171}
+.metric-value.positive{color:#4ade80}
+.metric-value.warn-text{color:#fbbf24}
+.drawdown-bar{margin-top:16px;height:6px;background:#1e2636;border-radius:3px;overflow:hidden}
+.drawdown-fill{height:100%;border-radius:3px;transition:width .5s ease}
+.fill-safe{background:linear-gradient(90deg,#22c55e,#4ade80)}
+.fill-warn{background:linear-gradient(90deg,#ef4444,#f87171)}
+
+/* Filters */
+.filters{display:flex;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+.filter-btn{background:#1e2636;border:1px solid #2d3748;color:#8892a4;padding:6px 14px;border-radius:6px;cursor:pointer;font-size:12px;transition:all .15s}
+.filter-btn:hover{border-color:#4a9eff;color:#e1e5eb}
+.filter-btn.active{background:#1e3a5f;border-color:#4a9eff;color:#4a9eff}
+.filter-count{font-size:10px;background:#2d3748;padding:1px 6px;border-radius:10px;margin-left:4px}
+
+/* Table */
+.table-wrap{background:#111827;border:1px solid #1e2636;border-radius:12px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+thead{background:#0d1117}
+th{padding:10px 12px;text-align:left;font-size:11px;color:#6b7280;text-transform:uppercase;letter-spacing:.5px;font-weight:600;border-bottom:1px solid #1e2636;cursor:pointer;user-select:none;white-space:nowrap}
+th:hover{color:#e1e5eb}
+td{padding:8px 12px;border-bottom:1px solid #1a1f2e;font-size:13px;white-space:nowrap}
+tr:hover{background:#151c28}
+.sym{font-weight:600;color:#f0f2f5}
+.new-badge{font-size:9px;background:#7c3aed;color:#fff;padding:1px 5px;border-radius:3px;margin-left:4px;vertical-align:middle}
+.tag{font-size:10px;padding:2px 7px;border-radius:4px;font-weight:600}
+.tag-fake{background:#7f1d1d;color:#fca5a5}
+.tag-candidate{background:#1e3a5f;color:#93c5fd}
+.num-pos{color:#4ade80}.num-neg{color:#f87171}.num-neutral{color:#8892a4}
+.score-bar{display:inline-flex;gap:2px}
+.score-pip{width:6px;height:14px;border-radius:2px;background:#1e2636}
+.score-pip.filled{background:#3b82f6}
+.score-pip.high{background:#ef4444}
+.empty-state{text-align:center;padding:60px;color:#6b7280}
+
+@media(max-width:768px){
+  .fund-metrics{grid-template-columns:repeat(2,1fr)}
+  .table-wrap{overflow-x:auto}
+}
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1><span>ADL</span> Insurance Fund Monitor</h1>
+    <div class="conn-status"><span class="status-dot" id="wsDot"></span><span id="wsStatus">Connecting...</span></div>
+  </header>
+
+  <div class="fund-card" id="fundCard">
+    <div class="fund-header">
+      <div class="fund-title">USDT Insurance Fund — Per-Pool 8h Drawdown (ADL threshold: 30%)</div>
+      <div class="fund-badge badge-safe" id="fundBadge">SAFE</div>
+    </div>
+    <div class="fund-metrics">
+      <div class="metric">
+        <div class="metric-label">Total Balance</div>
+        <div class="metric-value" id="fundBalance">—</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">8h High</div>
+        <div class="metric-value" id="fundHigh">—</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Total Drawdown</div>
+        <div class="metric-value" id="fundDrawdown">—</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Warning Pools</div>
+        <div class="metric-value" id="fundWarnPools">0</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Updated</div>
+        <div class="metric-value sm" id="fundTime">—</div>
+      </div>
+    </div>
+    <div class="drawdown-bar"><div class="drawdown-fill fill-safe" id="drawdownFill" style="width:0%"></div></div>
+  </div>
+
+  <div class="filters">
+    <button class="filter-btn active" data-filter="all">All <span class="filter-count" id="countAll">0</span></button>
+    <button class="filter-btn" data-filter="fake_gap">Fake Gap <span class="filter-count" id="countFake">0</span></button>
+    <button class="filter-btn" data-filter="candidate">Candidate <span class="filter-count" id="countCandidate">0</span></button>
+    <button class="filter-btn" data-filter="new_listing">New Listing <span class="filter-count" id="countNew">0</span></button>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th data-sort="symbol">Symbol</th>
+          <th data-sort="last_price">Last</th>
+          <th data-sort="pool_drawdown_pct">Pool DD%</th>
+          <th data-sort="pool_balance">Pool $</th>
+          <th data-sort="mark_last_gap_pct">Gap%</th>
+          <th data-sort="funding_rate">Funding%</th>
+          <th data-sort="open_interest">OI</th>
+          <th data-sort="volume_24h">Vol 24h</th>
+          <th data-sort="candidate_score">Score</th>
+          <th>Tags</th>
+        </tr>
+      </thead>
+      <tbody id="tickerBody">
+        <tr><td colspan="10" class="empty-state">Waiting for data...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+const API_BASE = location.origin;
+const WS_TOKEN = '__WS_TOKEN__';
+const WS_URL = `${location.protocol === 'https:' ? 'wss:' : 'ws:'}//${location.host}/api/adl/ws${WS_TOKEN ? '?token=' + WS_TOKEN : ''}`;
+
+let tickers = {};
+let insuranceFund = null;
+let activeFilter = 'all';
+let sortKey = 'candidate_score';
+let sortAsc = false;
+
+const fmtNum = (n, d=2) => n == null ? '—' : Number(n).toLocaleString(undefined, {minimumFractionDigits:d, maximumFractionDigits:d});
+const fmtBig = (n) => {
+  if (n == null) return '—';
+  if (n >= 1e9) return (n/1e9).toFixed(2) + 'B';
+  if (n >= 1e6) return (n/1e6).toFixed(2) + 'M';
+  if (n >= 1e3) return (n/1e3).toFixed(1) + 'K';
+  return n.toFixed(2);
+};
+const fmtTime = (ts) => {
+  if (!ts) return '—';
+  const d = new Date(ts * 1000);
+  return d.toLocaleTimeString('ko-KR', {hour:'2-digit',minute:'2-digit',second:'2-digit'});
+};
+
+function updateFundCard() {
+  const f = insuranceFund;
+  if (!f) return;
+  const card = document.getElementById('fundCard');
+  const badge = document.getElementById('fundBadge');
+
+  document.getElementById('fundBalance').textContent = fmtBig(f.total_balance);
+  document.getElementById('fundHigh').textContent = fmtBig(f.total_high_8h);
+
+  const dd = document.getElementById('fundDrawdown');
+  dd.textContent = fmtNum(f.total_drawdown_pct, 4) + '%';
+  dd.className = 'metric-value ' + (f.total_drawdown_pct > 0 ? 'negative' : 'positive');
+
+  const wp = f.warning_pools || [];
+  const wpEl = document.getElementById('fundWarnPools');
+  wpEl.textContent = wp.length;
+  wpEl.className = 'metric-value' + (wp.length > 0 ? ' warn-text' : '');
+
+  document.getElementById('fundTime').textContent = fmtTime(f.timestamp);
+
+  const fill = document.getElementById('drawdownFill');
+  const pct = Math.min(f.total_drawdown_pct / 30 * 100, 100); // 30% = full bar (ADL threshold)
+  fill.style.width = pct + '%';
+
+  if (f.adl_warning) {
+    card.className = 'fund-card warning';
+    badge.className = 'fund-badge badge-warn';
+    badge.textContent = 'ADL WARNING';
+    fill.className = 'drawdown-fill fill-warn';
+  } else {
+    card.className = 'fund-card';
+    badge.className = 'fund-badge badge-safe';
+    badge.textContent = 'SAFE';
+    fill.className = 'drawdown-fill fill-safe';
+  }
+}
+
+function renderTable() {
+  const body = document.getElementById('tickerBody');
+  let rows = Object.values(tickers);
+
+  if (activeFilter === 'fake_gap') rows = rows.filter(r => r.is_fake_gap);
+  else if (activeFilter === 'candidate') rows = rows.filter(r => r.is_candidate);
+  else if (activeFilter === 'new_listing') rows = rows.filter(r => r.is_new_listing);
+
+  rows.sort((a, b) => {
+    let va = a[sortKey] ?? 0, vb = b[sortKey] ?? 0;
+    if (typeof va === 'string') return sortAsc ? va.localeCompare(vb) : vb.localeCompare(va);
+    return sortAsc ? va - vb : vb - va;
+  });
+
+  const all = Object.values(tickers);
+  document.getElementById('countAll').textContent = all.length;
+  document.getElementById('countFake').textContent = all.filter(r => r.is_fake_gap).length;
+  document.getElementById('countCandidate').textContent = all.filter(r => r.is_candidate).length;
+  document.getElementById('countNew').textContent = all.filter(r => r.is_new_listing).length;
+
+  if (rows.length === 0) {
+    body.innerHTML = '<tr><td colspan="10" class="empty-state">No tickers matching filter</td></tr>';
+    return;
+  }
+
+  body.innerHTML = rows.map(t => {
+    const gapCls = t.mark_last_gap_pct >= 1 ? 'num-neg' : t.mark_last_gap_pct >= 0.3 ? 'num-neutral' : '';
+    const fundCls = Math.abs(t.funding_rate) >= 0.05 ? 'num-neg' : Math.abs(t.funding_rate) >= 0.03 ? 'num-neutral' : '';
+    const poolDdCls = (t.pool_drawdown_pct || 0) >= 15 ? 'num-neg' : (t.pool_drawdown_pct || 0) >= 5 ? 'num-neutral' : '';
+    const maxScore = 8;
+    const pips = Array.from({length:maxScore}, (_,i) => {
+      const filled = i < t.candidate_score;
+      const high = filled && t.candidate_score >= 5;
+      return `<div class="score-pip${filled ? (high ? ' high' : ' filled') : ''}"></div>`;
+    }).join('');
+    const tags = [];
+    if (t.is_fake_gap) tags.push('<span class="tag tag-fake">FAKE GAP</span>');
+    if (t.is_candidate) tags.push('<span class="tag tag-candidate">CANDIDATE</span>');
+
+    return `<tr>
+      <td class="sym">${t.symbol}${t.is_new_listing ? '<span class="new-badge">NEW</span>' : ''}</td>
+      <td>${fmtNum(t.last_price, t.last_price < 1 ? 6 : 2)}</td>
+      <td class="${poolDdCls}">${t.pool_drawdown_pct != null ? fmtNum(t.pool_drawdown_pct, 2) + '%' : '—'}</td>
+      <td>${fmtBig(t.pool_balance)}</td>
+      <td class="${gapCls}">${fmtNum(t.mark_last_gap_pct)}%</td>
+      <td class="${fundCls}">${fmtNum(t.funding_rate, 4)}%</td>
+      <td>${fmtBig(t.open_interest)}</td>
+      <td>${fmtBig(t.volume_24h)}</td>
+      <td><div class="score-bar">${pips}</div></td>
+      <td>${tags.join(' ')}</td>
+    </tr>`;
+  }).join('');
+}
+
+function connectWS() {
+  const dot = document.getElementById('wsDot');
+  const status = document.getElementById('wsStatus');
+  const ws = new WebSocket(WS_URL);
+
+  ws.onopen = () => {
+    dot.style.background = '#22c55e';
+    status.textContent = 'Connected';
+  };
+  ws.onclose = () => {
+    dot.style.background = '#ef4444';
+    status.textContent = 'Reconnecting...';
+    setTimeout(connectWS, 3000);
+  };
+  ws.onerror = () => ws.close();
+  ws.onmessage = (e) => {
+    const msg = JSON.parse(e.data);
+    if (msg.type === 'ping') return;
+    if (msg.insurance_fund) {
+      insuranceFund = msg.insurance_fund;
+      updateFundCard();
+    }
+    if (msg.tickers) {
+      for (const t of msg.tickers) {
+        tickers[t.symbol] = t;
+      }
+      renderTable();
+    }
+  };
+}
+
+async function loadSnapshot() {
+  try {
+    const res = await fetch(API_BASE + '/api/adl/snapshot');
+    const data = await res.json();
+    if (data.insurance_fund) {
+      insuranceFund = data.insurance_fund;
+      updateFundCard();
+    }
+    if (data.tickers) {
+      for (const t of data.tickers) tickers[t.symbol] = t;
+      renderTable();
+    }
+  } catch(e) { console.warn('Snapshot load failed', e); }
+
+  try {
+    const res = await fetch(API_BASE + '/api/adl/insurance');
+    const data = await res.json();
+    if (data.total_balance > 0) {
+      insuranceFund = data;
+      updateFundCard();
+    }
+  } catch(e) {}
+}
+
+document.querySelectorAll('.filter-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    activeFilter = btn.dataset.filter;
+    renderTable();
+  });
+});
+
+document.querySelectorAll('th[data-sort]').forEach(th => {
+  th.addEventListener('click', () => {
+    const key = th.dataset.sort;
+    if (sortKey === key) sortAsc = !sortAsc;
+    else { sortKey = key; sortAsc = false; }
+    renderTable();
+  });
+});
+
+loadSnapshot().then(connectWS);
+</script>
+</body>
+</html>
