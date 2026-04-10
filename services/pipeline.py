@@ -13,7 +13,7 @@ Bybit insurance fund structure (Dec 2025+):
 from __future__ import annotations
 
 import asyncio
-import hashlib
+import hashlib  # SHA256 for stable pool key generation
 import json
 import logging
 import re
@@ -198,11 +198,13 @@ class ADLPipeline:
             if "-" in symbols_str:
                 continue
             pool_symbols = sorted([s for s in symbols_str.split(",") if s and _SYMBOL_RE.match(s)])
+            if not pool_symbols:
+                continue
 
             total_balance += balance
 
-            # Stable pool key: hash of sorted symbols (immune to API order changes)
-            pool_hash = hashlib.md5(",".join(pool_symbols).encode()).hexdigest()[:12]
+            # Stable pool key: SHA256 hash of sorted symbols (immune to API order changes)
+            pool_hash = hashlib.sha256(",".join(pool_symbols).encode()).hexdigest()[:16]
             zkey = f"adl:insurance:pool:{pool_hash}:high8h"
             member = f"{balance}:{now}"
             await r.zadd(zkey, {member: now})

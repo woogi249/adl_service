@@ -187,6 +187,7 @@ let activeFilter = 'all';
 let sortKey = 'candidate_score';
 let sortAsc = false;
 
+const esc = s => String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 const fmtNum = (n, d=2) => n == null ? '—' : Number(n).toLocaleString(undefined, {minimumFractionDigits:d, maximumFractionDigits:d});
 const fmtBig = (n) => {
   if (n == null) return '—';
@@ -311,7 +312,7 @@ function renderTable() {
     if (t.is_candidate) tags.push('<span class="tag tag-candidate">CANDIDATE</span>');
 
     return `<tr class="${rowCls}">
-      <td class="sym">${t.symbol}${t.is_new_listing ? '<span class="new-badge">NEW</span>' : ''}</td>
+      <td class="sym">${esc(t.symbol)}${t.is_new_listing ? '<span class="new-badge">NEW</span>' : ''}</td>
       <td>${fmtNum(t.last_price, t.last_price < 1 ? 6 : 2)}</td>
       <td class="pool-dd-cell"><div class="pool-dd-bar ${barCls}" style="width:${barW}%"></div><span class="pool-dd-text ${poolDdCls}">${t.pool_drawdown_pct != null ? fmtNum(pd, 2) + '%' : '—'}</span></td>
       <td>${fmtBig(t.pool_balance)}</td>
@@ -319,7 +320,7 @@ function renderTable() {
       <td class="${fundCls}">${fmtNum(t.funding_rate, 4)}%</td>
       <td>${fmtBig(t.open_interest)}</td>
       <td>${fmtBig(t.volume_24h)}</td>
-      <td><div class="score-bar" title="${tipText}">${pips}</div></td>
+      <td><div class="score-bar" title="${esc(tipText)}">${pips}</div></td>
       <td>${tags.join(' ')}</td>
     </tr>`;
   }).join('');
